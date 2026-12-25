@@ -79,3 +79,9 @@ It is deliberately early: expect foundational physics and a much simpler environ
 ---
 
 <p align="center"><sub>Himlands is an independent project in active development.</sub></p>
+
+---
+
+## Credits
+
+Himlands was built in collaboration. The base game, including its core mechanics, is by **Maksymilian Dendura**, from the Snowflow snow rendering demonstration (MIT). See [UPSTREAM.md](./UPSTREAM.md) and [LICENSE](./LICENSE).
