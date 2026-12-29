@@ -1,199 +1,86 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>HIMLANDS</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HIMLANDS</title>
+<meta name="description" content="Drop in above the clouds and ride a whole mountain down to a village at dusk. Steer with your body in front of a camera, or with the keys.">
+<meta name="theme-color" content="#6a8eb7">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HIMLANDS">
+<meta property="og:description" content="Ride a whole mountain down to a village at dusk, with your own body.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b12'/%3E%3Cpath d='M8 48L25 20l9 14 6-9 16 23z' fill='%23dbe6f2'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="first-wide.webp" media="(min-aspect-ratio:100001/100000)" fetchpriority="high"><link rel="preload" as="image" href="first-tall.webp" media="(max-aspect-ratio:1/1)" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="jost.woff2" crossorigin>
+
+<link rel="preload" as="fetch" crossorigin href="shaders-eff072bf3e.wasm" media="not all and (hover: none) and (pointer: coarse)" id="shaders" data-best="shaders-eff072bf3e-3.wasm">
+<link rel="preload" as="fetch" crossorigin href="shaders-eff072bf3e-hand.wasm" media="(hover: none) and (pointer: coarse)" id="breath">
 <style>
-    :root {
-        /* Cool-shadow palette pulled from the Horizon reference. */
-        --ink:      #070b12;
-        --ink-2:    #0d141f;
-        --frost:    #dbe6f2;
-        --frost-dim:#7d8ea3;
-        --accent:   #8fc4e8;
-    }
-
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    html, body {
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: var(--ink);
-        color: var(--frost);
-        font-family: ui-sans-serif, "Inter", "Segoe UI", system-ui, sans-serif;
-        -webkit-font-smoothing: antialiased;
-    }
-
-    #view {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        display: block;
-        outline: none;
-        touch-action: none;
-    }
-
-    /* ---------------------------------------------------------------- boot */
-
-    #boot {
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        display: grid;
-        place-items: center;
-        background:
-            radial-gradient(120% 90% at 50% 42%, #16202e 0%, #0a1019 55%, #05080d 100%);
-        transition: opacity 900ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    #boot.gone { opacity: 0; pointer-events: none; }
-
-    /* Faint drifting grain so the boot screen is never a flat fill. */
-    #boot::after {
-        content: "";
-        position: absolute;
-        inset: -50%;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-        opacity: 0.035;
-        mix-blend-mode: screen;
-        animation: drift 24s linear infinite;
-        pointer-events: none;
-    }
-
-    @keyframes drift {
-        from { transform: translate3d(0, 0, 0); }
-        to   { transform: translate3d(-160px, -160px, 0); }
-    }
-
-    .boot-inner {
-        position: relative;
-        z-index: 1;
-        width: min(560px, 78vw);
-        text-align: center;
-    }
-
-    .wordmark {
-        font-size: clamp(28px, 4.4vw, 54px);
-        font-weight: 200;
-        letter-spacing: 0.62em;
-        text-indent: 0.62em; /* optical re-centre against the trailing track */
-        color: var(--frost);
-        opacity: 0;
-        animation: rise 1400ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
-    }
-
-    .tagline {
-        margin-top: 1.4em;
-        font-size: 11px;
-        font-weight: 400;
-        letter-spacing: 0.34em;
-        text-indent: 0.34em;
-        text-transform: uppercase;
-        color: var(--frost-dim);
-        opacity: 0;
-        animation: rise 1400ms cubic-bezier(0.16, 1, 0.3, 1) 420ms forwards;
-    }
-
-    @keyframes rise {
-        from { opacity: 0; transform: translate3d(0, 14px, 0); }
-        to   { opacity: 1; transform: none; }
-    }
-
-    .bar {
-        position: relative;
-        margin: 3.6em auto 0;
-        width: 100%;
-        height: 1px;
-        background: rgba(219, 230, 242, 0.13);
-        overflow: hidden;
-    }
-
-    .bar-fill {
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 0%;
-        background: linear-gradient(90deg, transparent, var(--accent) 60%, #eaf4ff);
-        box-shadow: 0 0 14px rgba(143, 196, 232, 0.55);
-        transition: width 875ms linear;
-    }
-
-    .phase {
-        margin-top: 1.5em;
-        height: 1em;
-        font-size: 10px;
-        font-weight: 400;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        color: var(--frost-dim);
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* --------------------------------------------------------- hard failure */
-
-    #nogpu {
-        position: fixed;
-        inset: 0;
-        z-index: 200;
-        display: none;
-        place-items: center;
-        background: var(--ink);
-        padding: 2rem;
-        text-align: center;
-        font-size: 13px;
-        letter-spacing: 0.06em;
-        line-height: 1.7;
-        color: var(--frost-dim);
-    }
-
-    #nogpu.show { display: grid; }
-    #nogpu b { color: var(--frost); font-weight: 500; }
-
-    /* ------------------------------------------------------------- hint */
-
-    #hint {
-        position: fixed;
-        left: 50%;
-        bottom: 38px;
-        z-index: 50;
-        transform: translateX(-50%);
-        font-size: 10px;
-        letter-spacing: 0.24em;
-        text-transform: uppercase;
-        color: rgba(219, 230, 242, 0.42);
-        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 700ms ease;
-    }
-
-    #hint.show { opacity: 1; }
+html,body{margin:0;height:100%;overflow:hidden;background:#a9bfd0;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+/* The first picture: the title's own scene. A painted one, blurred, is in the page and there at once; over it, a moment later, one that the game itself has drawn (tools/still.mjs), turned by page.js to lie exactly where the live one will be.
+   Only opacity and transform move, which browsers keep doing while the page itself is busy building the mountain. */
+#first{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;transition:opacity .35s linear}#first svg{position:absolute;inset:0;width:100%;height:100%}
+#first i{position:absolute;inset:-30% -60%;background:radial-gradient(34% 22% at 24% 58%,#fffc,#fff0),radial-gradient(30% 18% at 62% 66%,#ffffffb3,#fff0),radial-gradient(26% 24% at 84% 52%,#fffa,#fff0);animation:drift 26s ease-in-out infinite alternate}
+#first i+i{animation-duration:17s;animation-direction:alternate-reverse;background:radial-gradient(28% 16% at 36% 50%,#fff9,#fff0),radial-gradient(36% 20% at 72% 74%,#ffffffb3,#fff0)}
+#first img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0}
+#first.sharp i{display:none}/* the painted one stays under it: the sharp one is there a moment before it's on the screen */
+#first.clear{opacity:0}
+/* Whoever has to wait longer than most is told that something is coming. */
+/* On the empty snow, clear of the rider, their shadow, their steps and the words: the picture is as high as the window whatever its shape, so its places are told by the height, from the middle. */
+#first b{position:absolute;left:calc(50% - 4vh);bottom:2vh;white-space:nowrap;font:500 clamp(12px,2.4vh,28px)/1.4 Hush,Futura,"Avenir Next",system-ui,sans-serif;color:#142852;text-shadow:0 0 12px #fff,0 0 4px #fffc;opacity:0;animation:wait 1.2s 5s forwards}#first.clear b{display:none}#first.pressed b{animation:none;opacity:.95;transition:opacity .2s}@media (max-aspect-ratio:1/1){#first b{left:auto;right:4%;bottom:4%;font-size:min(2.3vh,4.2vw)}}@keyframes wait{to{opacity:.95}}
+@keyframes drift{from{transform:translateX(-16%)}to{transform:translateX(16%)}}
+/* It may never come: on an old tablet the page stood still for good, its script with it. So this is opacity alone, which goes on without the script, and without a delay: it runs from the first moment, unseen for the better part of a minute, so that nobody has to start it later.
+   After 45 s on phones and tablets, after 60 s elsewhere, counted from the page's opening, pressed or not. Top left: clear of the name, the rider, the goggles and the words in every window. */
+#first p{text-wrap:balance;position:absolute;left:3%;top:3%;margin:0;width:min(44vw,66vh);font:500 clamp(12px,2.2vh,26px)/1.35 Hush,Futura,"Avenir Next",system-ui,sans-serif;color:#142852;text-shadow:0 0 12px #fff,0 0 4px #fffc;opacity:0;will-change:opacity;animation:late 61s linear forwards}#first.clear p{display:none}@keyframes late{0%,98%{opacity:0}to{opacity:.95}}
+#first p+p{display:none;animation-duration:46s}@media (hover:none) and (pointer:coarse){#first p{display:none}#first p+p{display:block}#first.clear p+p{display:none}}@media (max-aspect-ratio:1/1){#first p{top:8%;width:46vw;font-size:clamp(12px,1.9vh,24px)}#first.goggles b{bottom:auto;top:40%}} /* upright the goggles stand where the first line was, and their words at the very top */
+@media (prefers-reduced-motion:reduce){#first i{animation:none}}
 </style>
+<style>
+@font-face{font-family:Hush;src:url(jost.woff2) format("woff2");font-weight:100 900;font-display:block}
+.hf{position:fixed;inset:0;overflow:hidden;pointer-events:none;font-family:Hush,Futura,"Century Gothic",sans-serif;font-weight:600;color:#fff;user-select:none;-webkit-user-select:none;--u:min(1vh,.62vw);text-shadow:0 0 calc(var(--u)*3) #10234acc,0 0 calc(var(--u)*.7) #10234a99}
+.hf [hidden]{display:none!important}
+.hf button{all:unset;pointer-events:auto;cursor:pointer;display:flex;align-items:center}
+.hf{z-index:2}.hf .title{--u:min(1vh,.62vw);--x:calc(var(--u)*6 + clamp(0px,55vw - 98vh,13.8vw));position:absolute;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);color:#14233f;text-shadow:none}
+.hf .title.later .ways{visibility:hidden}.hf .title,.hf .ways{transition:opacity .2s}.hf .title.heard .ways,.hf .title.away{opacity:0}.hf .title.heard button,.hf .title.away button{pointer-events:none}.hf .title.wait .mark,.hf .title.wait .ways{animation:come .3s ease-out}@keyframes come{from{opacity:0}}.hf .title.gone button{pointer-events:none}
+.hf svg.mark{position:absolute;left:var(--x);top:calc(var(--u)*6);width:min(calc(var(--u)*62),42vw - var(--x));overflow:visible}.hf .right .mark{left:auto;right:var(--x)}
+.hf .ways{position:absolute;left:var(--x);bottom:calc(var(--u)*4);width:calc(42vw - var(--x))}
+.hf .way{--d:calc(var(--u)*17);gap:calc(var(--u)*2.6)}.hf .way canvas{flex:none;width:var(--d);height:var(--d);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+.hf .way:hover canvas,.hf .way:focus-visible canvas{transform:scale(1.07)}
+.hf .way b{display:block;white-space:pre-line;font-size:calc(var(--u)*6.3);font-weight:600;line-height:1;letter-spacing:-.012em}
+.hf .way i,.hf .keys{font-style:normal;font-weight:500;font-size:calc(var(--u)*3.2);line-height:1.25}.hf .way i{display:block;white-space:pre-line;margin-top:calc(var(--u)*1)}
+.hf .keys{white-space:nowrap;margin:calc(var(--u)*1.4) 0 0 calc(var(--u)*19.6)!important;gap:0!important}.hf .keys .cap{background:none;color:inherit;box-shadow:inset 0 0 0 max(1px,calc(var(--u)*.2)) #14233f;font-weight:500}.hf .keys span.l{margin-left:.5em}.hf .keys span.l:first-child{margin:0}
+@media (max-aspect-ratio:7/5){.hf .title{--u:min(1vh,.72vw);--x:calc(var(--u)*5)}.hf .way{--d:calc(var(--u)*14);gap:calc(var(--u)*2.2)}.hf .way i,.hf .keys{font-size:calc(var(--u)*3.1)}.hf .keys{margin-left:calc(var(--u)*16.2)!important}}
+@media (max-aspect-ratio:1/1){.hf .title.guests::before{background:linear-gradient(0deg,#0d1c3cb0,#0d1c3c66 28%,#0d1c3c00 55%)}.hf .title{--u:min(1vh,.88vw)}.hf .way i,.hf .keys{font-size:calc(var(--u)*3.4)}}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){.hf .title{--u:min(1vh,.8vw)}.hf .ways{width:max-content}}
+@media (max-aspect-ratio:4/5){.hf .way{flex-wrap:wrap}.hf .keys{margin-left:0!important}}
+@media (min-aspect-ratio:1001/1000){.hf .right .ways{left:auto;right:0;bottom:auto;top:calc(var(--u)*29)}.hf .right.guests .ways{top:calc(var(--u)*27.5)}}
+.hf .title.guests{transition:color .9s}.hf .title.guests.pale{color:#fff;text-shadow:0 0 calc(var(--u)*2.4) #0d1c3c99}.hf .title.guests::before{content:'';position:absolute;inset:0;background:linear-gradient(270deg,#0d1c3cb4,#0d1c3ca4 14%,#0d1c3c80 28%,#0d1c3c4a 42%,#0d1c3c1a 56%,#0d1c3c00 70%);opacity:0;transition:opacity .9s}.hf .title.guests.pale::before{opacity:1}.hf .title.guests.gone::before{opacity:0!important}
+.hf .guests .way b{font-size:calc(var(--u)*8.4)}.hf .guests .way i{font-size:calc(var(--u)*5.2);line-height:1.15}.hf .guests .keys{font-size:calc(var(--u)*2.6);opacity:.8;margin-top:calc(var(--u)*.6)!important}.hf .guests .keys .cap{box-shadow:none;padding:0;min-width:0}
+.hf .cap{display:inline-flex;align-items:center;justify-content:center;min-width:1.62em;height:1.62em;padding:0 .35em;box-sizing:border-box;margin:0 .14em 0 0;border-radius:.36em;background:#fdfaf3;color:#14213a;text-shadow:none;font-weight:650;box-shadow:0 .2em 0 #b9b2a4,0 .28em .5em #10234a66;vertical-align:middle;line-height:1}
+.hf .cap.wide{min-width:4.6em}.hf .cap svg{width:.8em;height:.8em}
+.hf .word{position:absolute;left:50%;top:calc(var(--u)*4.5);transform:translateX(-50%);white-space:nowrap;font-size:calc(var(--u)*5.6);font-weight:600;line-height:1.1;transition:opacity .2s}.hf .word.off{opacity:0}
+.hf .shy{opacity:0!important;transition:none!important}
+.hf .word.left{left:calc(var(--u)*4);transform:none}.hf .word.right{left:auto;right:calc(var(--u)*4);transform:none}.hf .word.low{top:auto;left:calc(var(--u)*4);bottom:calc(var(--u)*4);transform:none}
+.hf.sit .word{top:auto;left:calc(var(--u)*2.6);bottom:calc(var(--u)*2.6);transform:none;display:flex;align-items:center;padding:.42em .8em .42em .46em;border-radius:.62em;background:#14285280;font-size:max(15px,calc(var(--u)*2.4));font-weight:500;letter-spacing:.01em;text-shadow:none;color:#fffffff0}.hf.sit .word.right{left:auto;right:calc(var(--u)*2.6)}
+.hf.sit .word .cap{background:none;color:inherit;box-shadow:inset 0 0 0 1px #ffffffb8;font-weight:500;font-size:.9em;border-radius:.34em;margin-right:.3em}.hf.sit .word .cap.wide{min-width:3.6em}.hf.sit .word .cap svg{width:1em;height:1em}.hf.sit .word .cap path{stroke-width:2.5}.hf.sit .word .cap+span{margin-left:.3em}
+.hf.sit.touch .word{--t:calc(var(--u)*2.6 + env(safe-area-inset-top,0px));top:var(--t);bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:.5em .9em}.hf.sit.touch .word.left{left:calc(var(--u)*2.6 + env(safe-area-inset-left,0px));transform:none}.hf.sit.touch .word.right{left:auto;right:calc(var(--u)*2.6 + env(safe-area-inset-right,0px));transform:none}</style>
 </head>
 <body>
-    <canvas id="view" tabindex="0"></canvas>
-
-    <div id="hint">click to look &nbsp;·&nbsp; wasd to move &nbsp;·&nbsp; f1 for settings</div>
-
-    <div id="boot">
-        <div class="boot-inner">
-            <div class="wordmark">HIMLANDS</div>
-            <div class="tagline">A SatyaSom Product.</div>
-            <div class="bar"><div class="bar-fill" id="boot-bar"></div></div>
-            <div class="phase" id="boot-phase">setting out for the pahad</div>
-        </div>
-    </div>
-
-    <div id="nogpu">
-        <div>
-            <b>WebGPU is not available in this browser.</b><br />
-            HIMLANDS requires a WebGPU-capable browser. Try Chrome 113+ on a desktop GPU.
-        </div>
-    </div>
-
-    <script type="module" src="/src/main.js"></script>
+<canvas id="view" tabindex="0"></canvas>
+<div id="first"><svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="s" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="9" edgeMode="duplicate"/></filter></defs><image width="1280" height="720" preserveAspectRatio="none" filter="url(#s)" href="data:image/webp;base64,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"/></svg><i></i><i></i><picture><source media="(max-aspect-ratio:1/1)" srcset="first-tall.webp"><img alt="" src="first-wide.webp" fetchpriority="high" decoding="async"></picture><b>The mountain is on its way</b><p>Still on its way. This computer has to work hard for a whole mountain.</p><p>Still on its way. On some phones and tablets the whole mountain is too much: Himlands rides best on a computer.</p></div>
+<div class="hf"><div class="title wait right"><style>.hf .fx,.hf .fx i{position:absolute;inset:0;pointer-events:none;overflow:hidden}.hf .fx i{inset:-400px 0 0;background-repeat:repeat;animation:fall linear infinite}.hf .fx i:nth-child(1){background-image:radial-gradient(circle at 20% 30%,#fffc 0 1.5px,transparent 2.5px),radial-gradient(circle at 70% 75%,#fff9 0 1px,transparent 2px);background-size:200px 200px;animation-duration:19s;opacity:.55}.hf .fx i:nth-child(2){background-image:radial-gradient(circle at 60% 20%,#fff 0 2px,transparent 4px),radial-gradient(circle at 15% 70%,#fffa 0 1.5px,transparent 3px);background-size:400px 400px;animation-duration:23s;opacity:.5}.hf .fx b{position:absolute;left:-30%;bottom:-12%;width:160%;height:45%;background:radial-gradient(closest-side,#fff3,transparent);animation:mist 26s ease-in-out infinite alternate}.hf .title.away .fx,.hf .title.gone .fx,.hf .title.heard .fx{display:none}.hf .mark text{animation:drift 9s ease-in-out infinite alternate}.hf .mark text+text{animation:breathe 7s ease-in-out infinite alternate}.hf .way canvas{animation:drift 6s ease-in-out infinite alternate}.hf .way+.way canvas{animation-delay:-3s}@keyframes fall{to{translate:0 400px}}@keyframes mist{from{translate:-8% 0;opacity:.5}to{translate:8% -3%;opacity:1}}@keyframes drift{from{translate:0 -3px}to{translate:0 3px}}@keyframes breathe{from{opacity:.7}to{opacity:1}}@media (prefers-reduced-motion:reduce){.hf .fx{display:none}.hf .mark text,.hf .way canvas{animation:none!important}}</style><div class="fx" aria-hidden="true"><i></i><i></i><b></b></div><svg class="mark" viewBox="0 -1.2 749.5 236" fill="currentColor" role="img" aria-label="Himlands"><text x="0" y="128" textLength="749" lengthAdjust="spacing" font-size="128" font-weight="300">HIMLANDS</text><text x="3" y="196" textLength="743" lengthAdjust="spacing" font-size="36" font-weight="500">A SATYASOM PRODUCT</text></svg>
+<div class="ways"><button class="way body"><canvas width="420" height="420"></canvas><span><b>Ride with&#10;your body</b><i class="note">Stand sideways and lean.&#10;No video is ever sent.</i></span></button><button class="way keys"><span class="l">or click anywhere</span></button></div></div></div>
+<script>(()=>{var Yt=new URLSearchParams(globalThis.location?.search??""),rt=!0;var it={near:7,round:-33,side:-.2,up:2.6,clear:.6,feet:.79,wide:60,tall:[9.4,.1,.34]},ct={near:4.8,round:40,side:.6,up:2.7,clear:1.1,feet:.43,wide:70,tall:[6.4,.42,.2]},ht=(t,e)=>e<=1?[t.tall[0],t.tall[1],t.tall[2]-.15*Math.min(1,Math.max(0,(e-.72)/.2))]:[t.near,t.side/Math.max(1,e/1.6),t.feet],lt=([,t,e],a,o)=>[Math.atan(e*a),Math.atan(t*a*o)];var tt={wide:{w:2592,h:1112,half:.594671,up:.087342,side:.393267,feet:-.340579,round:-.575959},tall:{w:1120,h:1400,half:.611991,up:-.067111,side:.604818,feet:-.260945,round:-.575959}};var ft={l:180,r:0,u:-90,d:90},dt=t=>ft[t]===void 0?`<span class="cap${t==="space"?" wide":""}">${t}</span>`:`<span class="cap"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${ft[t]}deg)"><path d="M3 10h13M10.5 4.5l6 5.5l-6 5.5"/></svg></span>`;var et={words:`Allow
+the camera`,small:`Then stand sideways.
+No video is ever sent.`},pt=t=>t==="press"?`<span>${dt("l")}${dt("r")}</span><span class="l">or press any key</span>`:`<span class="l">or ${t==="tap"?"tap":"click"} anywhere</span>`;var F=(t,e=0,a=1)=>t<e?e:t>a?a:t,R=(t,e,a)=>t+(e-t)*a;var k={jacket:"#ef7a2f",stripe:"#fff3d6",trousers:"#5a3fa0",boots:"#1d2740",glove:"#d9d13a",hat:"#168aa3",band:"#ffe08a",skin:"#e9b892",scarf:"#ffd23f",board:"#ff4f3a",goggle:"#142038"},$t=(t,e)=>{let a=parseInt(t.slice(1),16);return`rgb(${[16,8,0].map(o=>Math.round((a>>o&255)*e)).join(",")})`},Ht=Object.fromEntries(Object.entries(k).map(([t,e])=>[t,$t(e,.78)])),m=(t,e,a)=>({x:t,y:e,z:a}),V=(t,e)=>m((t.x+e.x)/2,(t.y+e.y)/2,(t.z+e.z)/2);function _(t){let{yaw:e=0,lean:a=0,tilt:o=0,hip:h=0,crouch:r=0,twist:f=0,lift:y=0,tuck:u=0,pitch:b=.08,arms:L=[[.75,-.5,.35],[.75,-.5,.35]],reach:c=[0,0],stance:T=.52}=t,n={},w=Math.cos(e),g=Math.sin(e),E=(s,d,p,v=0)=>{let N=Math.cos(e-v),S=Math.sin(e-v);return m(s*N+p*S,d,-s*S+p*N)},W=.86,I=.16+2*W*(1-.4*r)*.985,Y=-.42*r,z=m(Math.sin(a)*I+h+Y*g,I+y,Y*w),O=(s,d)=>m(s.x*Math.cos(d)+s.y*Math.sin(d),s.y*Math.cos(d)-s.x*Math.sin(d),s.z),C=(s,d)=>m(s.x+d.x,s.y+d.y,s.z+d.z),K=b+r*.62,X=(s,d,p,v)=>C(z,O(E(s,d*Math.cos(K)-p*Math.sin(K),d*Math.sin(K)+p*Math.cos(K),v),a+o));n.hipc=z,n.neck=X(0,1.02,0,f),n.head=C(n.neck,O(m(g*.1,.36,w*.1),(a+o)*.4)),n.face=m(g,0,w),n.sh=[],n.el=[],n.wr=[],n.hip=[],n.kn=[],n.an=[],n.toe=[];for(let s of[0,1]){let d=s?1:-1;n.hip[s]=C(z,E(d*.17,-.04,0)),n.an[s]=C(E(d*T,.16,0),m(0,y+u,0)),n.toe[s]=C(n.an[s],E(d*.06,-.08,.26)),n.kn[s]=ut(n.hip[s],n.an[s],W,W,E(d*.45,0,1)),n.sh[s]=X(d*.34,.9,0,f);let p=C(n.sh[s],O(E(d*L[s][0]*1.05,L[s][1]*1.05,L[s][2]*1.05,f),(a+o)*.6));if(c[s]){let S=V(n.an[s],n.toe[s]);p=m(R(p.x,S.x,c[s]),R(p.y,S.y+.1,c[s]),R(p.z,S.z+.1,c[s]))}n.wr[s]=p,n.el[s]=ut(n.sh[s],p,.58,.56,E(d*.8,-.5,-.6));let v=m(p.x-n.sh[s].x,p.y-n.sh[s].y,p.z-n.sh[s].z),N=Math.hypot(v.x,v.y,v.z);if(N>1.13){let S=1.13/N;n.wr[s]=m(n.sh[s].x+v.x*S,n.sh[s].y+v.y*S,n.sh[s].z+v.z*S)}}return n}function ut(t,e,a,o,h){let r=e.x-t.x,f=e.y-t.y,y=e.z-t.z,u=F(Math.hypot(r,f,y),.1,(a+o)*.999);r/=u,f/=u,y/=u;let b=(a*a+u*u-o*o)/(2*u),L=Math.sqrt(Math.max(0,a*a-b*b)),c=h.x*r+h.y*f+h.z*y,T=h.x-r*c,n=h.y-f*c,w=h.z-y*c,g=Math.hypot(T,n,w)||1;return T/=g,n/=g,w/=g,m(t.x+r*b+T*L,t.y+f*b+n*L,t.z+y*b+w*L)}function Lt(t,e,a,o,h,r={}){let f=i=>a+i.x*h,y=i=>o-i.y*h,u=[],b=r.edge||"#fff",L=(r.rim??.075)*h,c=(i,x,$,H,M,A)=>u.push({z:A??(i.z+x.z)/2,col:M,d:()=>Tt(t,f(i),y(i),f(x),y(x),$*h,H*h)}),T=e.sh[0].z>e.sh[1].z?0:1,n=(e.neck.z+e.hipc.z)/2;if(r.board!==!1){let i=V(e.an[0],e.toe[0]),x=V(e.an[1],e.toe[1]),$=x.x-i.x,H=x.y-i.y,M=x.z-i.z,A=Math.hypot($,H,M)||1,P=.42/A,B=r.boardSpan??1,kt=m(i.x-$*P*B,i.y-H*P*B-.13,i.z-M*P),zt=m(x.x+$*P*B,x.y+H*P*B-.13,x.z+M*P);c(kt,zt,.085,.085,k.board,-9)}for(let i of[0,1]){let x=i===T,$=x?k:Ht,H=x?n+.4:n-.4;c(e.hip[i],e.kn[i],.2,.165,$.trousers,H),c(e.kn[i],e.an[i],.165,.14,$.trousers,H+.01),c(e.an[i],e.toe[i],.13,.11,$.boots,H+.02),c(e.sh[i],e.el[i],.16,.135,$.jacket,H+.2),c(e.el[i],e.wr[i],.135,.115,$.jacket,H+.21);let M=e.wr[i],A=e.el[i],P=Math.hypot(M.x-A.x,M.y-A.y)||1,B=m(M.x+(M.x-A.x)/P*.06,M.y+(M.y-A.y)/P*.06,M.z);c(B,B,.135,.135,$.glove,H+.22)}let w=m(e.neck.x,e.neck.y-.16,n);c(e.sh[0],e.sh[1],.19,.19,k.jacket,n),c(w,e.hipc,.27,.255,k.jacket,n+.01);let g=m(R(w.x,e.hipc.x,.42),R(w.y,e.hipc.y,.42),0),E=m(R(w.x,e.hipc.x,.52),R(w.y,e.hipc.y,.52),0),W=-(e.hipc.y-w.y),I=e.hipc.x-w.x,Y=Math.hypot(W,I)||1,z=V(g,E);c(m(z.x-W/Y*.2,z.y-I/Y*.2),m(z.x+W/Y*.2,z.y+I/Y*.2),.055,.055,k.stripe,n+.02);let O=e.head,C=e.face.x,K=m(O.x-e.neck.x,O.y-e.neck.y),X=Math.hypot(K.x,K.y)||1,s=K.x/X,d=K.y/X,p=(i,x)=>m(O.x+d*i+s*x,O.y-s*i+d*x,O.z),v=n+.3;c(e.neck,e.neck,.17,.17,k.scarf,v-.02);let N=r.sway||0,S=m(e.neck.x-(C||.3)*.3-N,e.neck.y-.34+Math.abs(N)*.5);if(c(e.neck,S,.09,.075,k.scarf,v-.03),c(O,O,.25,.25,k.skin,v),c(p(-.15,.14),p(.15,.14),.165,.165,k.hat,v+.02),c(p(-.19,.07),p(.19,.07),.065,.065,k.band,v+.03),c(p(0,.37),p(0,.37),.105,.105,k.band,v+.01),(e.face.z>.1||Math.abs(C)>.4)&&c(p(C*.14-.12,-.05),p(C*.14+.12,-.05),.06,.06,k.goggle,v+.04),u.sort((i,x)=>i.z-x.z),t.lineJoin="round",r.only){t.fillStyle=t.strokeStyle=r.only;for(let i of u)i.d(),t.fill();return}t.strokeStyle=b,t.lineWidth=L*2;for(let i of u)i.d(),t.stroke();for(let i of u)i.d(),t.fillStyle=i.col,t.fill()}function Tt(t,e,a,o,h,r,f){let y=Math.atan2(h-a,o-e),u=Math.hypot(o-e,h-a),b=u>Math.abs(r-f)?Math.acos((r-f)/u):0;if(t.beginPath(),!b){t.arc(r>f?e:o,r>f?a:h,Math.max(r,f),0,7);return}t.arc(e,a,r,y+b,y-b+Math.PI*2),t.arc(o,h,f,y-b,y+b),t.closePath()}var l=(t,e,a)=>{let o=F((t-e)/(a-e));return o*o*(3-2*o)},D=[[.72,-.45,.45],[.72,-.45,.45]],j=(t,e,a)=>t.map((o,h)=>o.map((r,f)=>R(r,e[h][f],a))),G={stand:(t,e=1)=>G.edge(0,e,.03*Math.sin(t*2)),edge(t,e=1,a=0){let o=Math.max(0,t),h=Math.max(0,-t),r=j(j([[.5,-.8,.25],[.5,-.8,.25]],[[.35,-.85,.2],[.75,-.6,.1]],o),[[.3,-.45,.85],[.3,-.35,.85]],h);return _({yaw:e*1.12,pitch:.1+o*.62-h*.36,hip:e*(h*.2-o*.3),lean:e*(o*.1-h*.1),crouch:.14+a+.16*o+.22*h,arms:e>0?r:[r[1],r[0]],stance:.56})},lean(t,e){let a=Math.sin(t*2.4);return G.edge(Math.sign(a)*Math.pow(Math.abs(a),.6),e)},sway(t){let e=Math.sin(t*2.4),a=Math.sign(e)*Math.pow(Math.abs(e),.6);return _({yaw:.35,lean:a*.2,tilt:a*.3,crouch:.18+.14*Math.abs(a),arms:[[.85,-.3+a*.35,.3],[.85,-.3-a*.35,.3]]})},toes(t,e){return t%=2.4,G.edge(l(t,.3,.8)*(1-l(t,1.7,2.2)),e)},heels(t,e){return t%=2.4,G.edge(-l(t,.3,.8)*(1-l(t,1.7,2.2)),e)},crouch(t,e=1){let a=l(t%2.2,.2,.7)*(1-l(t%2.2,1.4,1.9));return _({yaw:1*e,crouch:.08+.85*a,arms:j(D,[[.6,-.1,.7],[.6,-.1,.7]],a)})},jump(t){t%=2;let e=l(t,.1,.5)*(1-l(t,.55,.72))+.5*l(t,1.2,1.3)*(1-l(t,1.35,1.7)),a=F((t-.68)/.54),o=4*a*(1-a);return _({yaw:.6,crouch:.08+.8*e+o*.25,lift:o*.75,arms:j(j(D,[[.5,-.8,-.4],[.5,-.8,-.4]],l(t,.1,.5)*(1-l(t,.55,.75))),[[.95,.25,.2],[.95,.25,.2]],o)})},spin(t){t%=2.4;let e=l(t,.1,.6)*(1-l(t,.8,1.05)),a=l(t,.8,1.25),o=1-l(t,1.8,2.3),h=F((t-.9)/.62),r=4*h*(1-h);return _({yaw:.3+1.5*a*o,twist:-.9*e+.7*a*o,crouch:.1+.7*e+r*.2,lift:r*.7,arms:[[.9,-.1,.4*e-.1],[.9,-.1,.6*e]]})},grab(t){t%=2.2;let e=F((t-.45)/1.05),a=Math.pow(4*e*(1-e),.6),o=l(t,.65,.9)*(1-l(t,1.15,1.4));return _({yaw:.6,crouch:.15+.75*Math.max(o,l(t,0,.35)*(1-l(t,.4,.5))),lift:a*.6,tuck:o*.12,reach:[0,o],arms:j(D,[[.9,.55,-.1],[.6,-.6,.4]],o)})},flip(t){t%=2;let e=l(t,.1,.5)*(1-l(t,.55,.72))+.5*l(t,1.2,1.3)*(1-l(t,1.35,1.7)),a=F((t-.68)/.54),o=4*a*(1-a);return _({yaw:.4,crouch:.08+.8*e+o*.1,lift:o*.75,arms:j(j(D,[[.5,-.8,-.4],[.5,-.8,-.4]],l(t,.1,.45)*(1-l(t,.45,.6))),[[.4,.95,.1],[.4,.95,.1]],l(t,.5,.7)*(1-l(t,1.2,1.5)))})},stop(t){let e=l(t%2.6,.1,.5)*(1-l(t%2.6,2.1,2.5));return _({yaw:.25,crouch:.1,arms:j(D,[[.38,.95,.1],[.38,.95,.1]],e)})}};function at(t,e){t.clearRect(0,0,420,420);let r=t.createRadialGradient(210*.8,210*.7,180.6*.1,210,210,180.6);r.addColorStop(0,"#ffe2a0"),r.addColorStop(.55,"#ffb257"),r.addColorStop(1,"#f4763a"),t.save(),t.beginPath(),t.arc(210,210,180.6,0,7),t.fillStyle=r,t.fill(),t.clip(),t.fillStyle="#fff8ec",t.beginPath(),t.moveTo(0,420*.735),t.bezierCurveTo(420*.3,420*.7,420*.6,420*.8,420,420*.765),t.lineTo(420,420),t.lineTo(0,420),t.fill(),t.fillStyle="#c9d6ee",t.beginPath(),t.moveTo(0,420*.86),t.bezierCurveTo(420*.4,420*.8,420*.6,420*.93,420,420*.85),t.lineTo(420,420),t.lineTo(0,420),t.fill(),t.restore(),t.beginPath(),t.arc(210,210,180.6,0,7),t.strokeStyle="#fff",t.lineWidth=9,t.stroke(),Lt(t,e,210,420*.81,420*.17)}var vt=rt?it:ct,mt=Math.tan(vt.wide*Math.PI/360),J=document.getElementById("first"),U=J.querySelector("img"),yt=t=>{let e=Math.cos(t),a=Math.sin(t);return[1,0,0,0,e,-a,0,a,e]},Et=t=>{let e=Math.cos(t),a=Math.sin(t);return[e,0,a,0,1,0,-a,0,e]},q=(t,e)=>t.map((a,o)=>[0,1,2].reduce((h,r)=>h+t[o-o%3+r]*e[o%3+3*r],0));function Ot(t,e,a){let o=e/a,[h,r]=lt(ht(vt,o),mt,o),f=q(q(yt(-(t.feet+h)),Et(t.side-(r-t.round))),yt(t.up)),y=t.half*t.w/t.h,u=mt;for(let[T,n]of[[-1,-1],[1,-1],[-1,1],[1,1]])for(let w=0;w<4;w++){let g=[T*u*o,n*u,-1],[E,W,I]=[0,1,2].map(z=>f[z]*g[0]+f[3+z]*g[1]+f[6+z]*g[2]),Y=Math.max(Math.abs(E/I)/y,Math.abs(W/I)/t.half);if(Y<=1)break;u/=Y*1.001}let b=[e/2/(u*o),0,-e/2,0,-a/2/u,-a/2,0,0,-1],L=[2*y/t.w,0,-y,0,-2*t.half/t.h,t.half,0,0,-1],c=q(q(b,f),L).map((T,n,w)=>T/w[8]);return[c[0],c[3],0,c[6],c[1],c[4],0,c[7],0,0,1,0,c[2],c[5],0,c[8]]}var st=()=>{if(!J.isConnected)return removeEventListener("resize",st);let t=innerWidth,e=innerHeight,a=t<=e?tt.tall:tt.wide;U.style.cssText=`width:${a.w}px;height:${a.h}px;object-fit:fill;transform:matrix3d(${Ot(a,t,e)})`};st();addEventListener("resize",st);U.addEventListener("error",()=>U.remove());U.decode?.().then(()=>J.classList.add("sharp")).catch(()=>{});var Ct=document.getElementById("view"),Q=document.querySelector(".title"),Z=t=>Q.querySelector(t),ot=document.permissionsPolicy??document.featurePolicy,wt="focus-without-user-activation";(!ot||ot.features().includes(wt)&&ot.allowsFeature(wt))&&Ct.focus();Z(".keys").innerHTML=pt(matchMedia("(hover: none) and (pointer: coarse)").matches?"tap":document.hasFocus()?"press":"click");/[?&]show\b/.test(location.search)&&Q.classList.add("later");var nt=null,xt=Z(".body canvas").getContext("2d");at(xt,G.lean(0));var bt=t=>{nt||(nt=t,t==="body"?(Z(".body b").textContent=et.words,Z(".note").textContent=et.small,Q.classList.add("asked"),at(xt,G.stand(0))):(Q.classList.add("heard"),J.classList.add("pressed")))},gt=t=>bt(t.target.closest?.(".body")?"body":"keys"),Mt=t=>{t.metaKey||t.ctrlKey||t.altKey||t.repeat||t.key.length>1&&!/^(Arrow|Enter$)/.test(t.key)||bt(t.key==="Enter"&&document.activeElement?.matches(".body")?"body":"keys")};addEventListener("click",gt);addEventListener("keydown",Mt);globalThis.pressed=()=>(removeEventListener("click",gt),removeEventListener("keydown",Mt),nt);})();</script>
+<script>
+// The game itself comes packed like everything else (build.mjs), two fifths of its length whatever the server does; where that can't be opened, as it is.
+(async()=>{const f=await fetch('game.wasm'),b=new Uint8Array(await f.arrayBuffer());let p=9;const n=()=>{let v=0,s=0,c;do{c=b[p++];v|=(c&127)<<s;s+=7}while(c&128);return v};n();const k=n();p+=k;
+const s=document.createElement('script');s.src=URL.createObjectURL(await new Response(new Blob([b.subarray(p)],{type:'text/javascript'}).stream().pipeThrough(new DecompressionStream('gzip'))).blob());return s})().catch(()=>Object.assign(document.createElement('script'),{src:'game.js'})).then((s)=>document.body.append(s))
+</script>
 </body>
 </html>
